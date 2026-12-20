@@ -10,6 +10,7 @@ import org.treeWare.model.operator.SetEntityDelegate
 import org.treeWare.model.operator.set.SetDelegate
 import org.treeWare.model.operator.Response
 import org.treeWare.model.operator.set.aux.SetAux
+import org.treeWare.model.operator.set.aux.getSetAux
 import org.treeWare.mySql.operator.*
 import org.treeWare.mySql.util.getEntityMetaTableFullName
 import org.treeWare.mySql.util.getEntityMetaTableName
@@ -291,7 +292,8 @@ internal class MySqlSetDelegate(
         val (updateFields, droppedSets) = partitionDroppedSets(associations + other)
         addDroppedSetCommands(droppedSets, entityPath)
         val nullMarkers = updateFields.filter { isNullMarker(it) && !isKeyField(it) }
-        if (nullMarkers.isEmpty()) return
+        val clearedDelegatedSingles = updateFields.filter { isWholeDeletedDelegatedSingle(it) && !isKeyField(it) }
+        if (nullMarkers.isEmpty() && clearedDelegatedSingles.isEmpty()) return
         val updateBuilder = UpdateCommandBuilder(tableName)
         updateBuilder.addUpdateColumn(
             SingleValuedSqlColumn(
@@ -309,6 +311,14 @@ internal class MySqlSetDelegate(
             )
         )
         nullMarkers.forEach { updateBuilder.addUpdateColumns(getSqlColumns(null, it, entityDelegates)) }
+        // A keys-only DELETE of an inline (delegated) single composition
+        // specifies the value itself (mirroring `InMemorySetDelegate`, which
+        // detaches it): clear its column. (A null marker for the same field
+        // is handled above; anything else is contract-invalid input.)
+        clearedDelegatedSingles.forEach {
+            val fieldMeta = requireNotNull(it.meta) { "Field meta is missing" }
+            updateBuilder.addUpdateColumn(SingleValuedSqlColumn(null, getMetaName(fieldMeta), null))
+        }
         // `rowCount` is `null` to allow delete-related commands to pass even if they don't match any rows.
         updateCompositionCommands.add(
             EntitySqlCommand(
@@ -332,6 +342,21 @@ internal class MySqlSetDelegate(
         is SingleFieldModel -> field.value == null
         is SetFieldModel -> field.isNull
         else -> false
+    }
+
+    /**
+     * Returns true if [field] is an inline (delegated) single composition
+     * whose whole value is marked DELETE and carries no non-key fields. Such
+     * a request specifies the inline value itself (mirroring
+     * `InMemorySetDelegate`, which detaches it), so the column is cleared
+     * rather than written.
+     */
+    private fun isWholeDeletedDelegatedSingle(field: FieldModel): Boolean {
+        if (field !is SingleFieldModel) return false
+        val value = field.value as? EntityModel ?: return false
+        if (getSetAux(value) != SetAux.DELETE) return false
+        if (!isKeysOnly(value)) return false
+        return isSingleValueDelegated(field.meta)
     }
 
     /**

@@ -1,0 +1,171 @@
++ Database test__address_book +
+
+= Table city__city_info =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /city_info
+name: Albany
+state: New York
+country: United States of America
+info: Capital of New York state
+latitude: 42.651934
+longitude: -73.75477
+city_center: null
+self: null
+self__name: null
+self__state: null
+self__country: null
+self2: null
+self2__name: null
+self2__state: null
+self2__country: null
+main__address_book_root__singleton_key_: 0
+
+* Row 2 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /city_info
+name: New York City
+state: New York
+country: United States of America
+info: One of the most populous and most densely populated major city in USA
+latitude: 40.712982
+longitude: -74.007205
+city_center: null
+self: null
+self__name: null
+self__state: null
+self__country: null
+self2: null
+self2__name: null
+self2__state: null
+self2__country: null
+main__address_book_root__singleton_key_: 0
+
+* Row 3 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /city_info
+name: Princeton
+state: New Jersey
+country: United States of America
+info: Home of Princeton University
+latitude: 40.360594
+longitude: -74.664441
+city_center: null
+self: {"city_info":[{"name":"Princeton","state":"New Jersey","country":"United States of America"}]}
+self__name: Princeton
+self__state: New Jersey
+self__country: United States of America
+self2: {"city_info":[{"country":"United States of America","state":"New Jersey","name":"Princeton"}]}
+self2__name: Princeton
+self2__state: New Jersey
+self2__country: United States of America
+main__address_book_root__singleton_key_: 0
+
+* Row 4 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /city_info
+name: San Francisco
+state: California
+country: United States of America
+info: The cultural and financial center of Northern California
+latitude: 37.779379
+longitude: -122.418433
+city_center: null
+self: null
+self__name: null
+self__state: null
+self__country: null
+self2: null
+self2__name: null
+self2__state: null
+self2__country: null
+main__address_book_root__singleton_key_: 0
+
+= Table crypto__password =
+
+= Table crypto__secret =
+
+= Table keyless__keyed_child =
+
+= Table keyless__keyless =
+
+= Table keyless__keyless_child =
+
+= Table main__address_book_person =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /person
+id: a8aacf55-7810-4b43-afe5-4344f25435fd
+first_name: Lois
+last_name: Lane
+hero_name: null
+picture: Picture of Lois Lane
+self: {"person":[{"id":"a8aacf55-7810-4b43-afe5-4344f25435fd"}]}
+self__id: a8aacf55-7810-4b43-afe5-4344f25435fd
+main__address_book_root__singleton_key_: 0
+main__person_group__id: null
+
+* Row 2 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /person
+id: cc477201-48ec-4367-83a4-7fdbd92f8a6f
+first_name: Clark
+last_name: Kent
+hero_name: Superman
+picture: Picture of Clark Kent
+self: null
+self__id: null
+main__address_book_root__singleton_key_: 0
+main__person_group__id: null
+
+= Table main__address_book_relation =
+
+= Table main__address_book_root =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /
+singleton_key_: 0
+name: Super Heroes
+last_updated: 2022-04-19 17:52:57
+
+= Table main__address_book_settings =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /settings
+last_name_first: 1
+encrypt_hero_name: 0
+main__address_book_root__singleton_key_: 0
+
+= Table main__advanced_settings =
+
+= Table main__person_group =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /groups
+id: ca0a22e8-c300-4347-91b0-167a5f6f4f9a
+name: DC
+main__address_book_root__singleton_key_: 0
+main__person_group__id: null
+
+* Row 2 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /groups/ca0a22e8-c300-4347-91b0-167a5f6f4f9a/sub_groups
+id: fe2aa774-e1fe-4680-a439-8bd1d0eb4abc
+name: Superman
+main__address_book_root__singleton_key_: null
+main__person_group__id: ca0a22e8-c300-4347-91b0-167a5f6f4f9a

@@ -245,6 +245,55 @@ class SetDeleteTests {
     }
 
     @Test
+    fun `Set-delete must retain shells when every descendant is explicitly deleted`() {
+        // Test strategy:
+        // 1) create a model using the model in `SetCreateTests`. Verify that the model is in the DB.
+        // 2) issue a delete request with `delete` repeated on every entity
+        //    (the pre-0.5.5.0 explicit subtree-delete shape, still accepted by
+        //    `validateSet`).
+        // 3) keys-only entities are removed whole, but every entity that
+        //    names children is only field-deleted, so branch shells (with
+        //    their unmentioned fields) are retained (mirroring
+        //    `InMemorySetDelegate`, which never prunes). Inline-delegated
+        //    singles (city centers) are cleared like any whole-deleted value.
+
+        // 1) create a model using the model in `SetCreateTests`.
+        val create = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
+        decodeJsonFileIntoEntity(
+            "model/my_sql_address_book_1_set_create.json",
+            multiAuxDecodingStateMachineFactory = auxDecodingFactory,
+            entity = create
+        )
+        val expectedCreateResponse = Response.Success
+        val actualCreateResponse = set(create, setEntityDelegates, testDataSource, databasePrefix = "test", clock = clock)
+        assertSetResponse(expectedCreateResponse, actualCreateResponse)
+        val expectedRows = readFile("operator/my_sql_address_book_1_set_create_results.txt")
+        val afterCreateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
+        assertEquals(expectedRows, afterCreateRows)
+
+        // 2) issue a delete request with `delete` on every entity.
+        val delete = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
+        decodeJsonFileIntoEntity(
+            "model/my_sql_address_book_1_set_delete_explicit.json",
+            multiAuxDecodingStateMachineFactory = auxDecodingFactory,
+            entity = delete
+        )
+        val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = clock)
+
+        // 3) leaves are gone, branch shells are retained.
+        val expectedDeleteResponse = Response.Success
+        assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
+        val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
+        val expectedDeleteRows = readFile("operator/my_sql_address_book_1_set_delete_explicit_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
+        assertFalse(
+            afterDeleteRows.contains("05ade278-4b44-43da-a0cc-14463854e397"),
+            "Explicitly deleted relations must be removed:\n$afterDeleteRows"
+        )
+        assertTrue(afterDeleteRows.contains("cc477201-48ec-4367-83a4-7fdbd92f8a6f"), "Person shells must be retained")
+    }
+
+    @Test
     fun `Set-delete must succeed for entities with associations to entities later in the request`() {
         // 1) create a model with an association to a later entity
         val createJson = """
