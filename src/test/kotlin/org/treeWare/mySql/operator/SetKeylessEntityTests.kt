@@ -25,7 +25,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 private const val TEST_DATABASE = "test__address_book"
 
@@ -116,7 +118,7 @@ class SetKeylessEntityTests {
                     "unable to create: duplicate"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to create: duplicate"
                 ),
                 ElementModelError("/city_info/Fremont/California/USA", "unable to create: duplicate"),
@@ -128,7 +130,7 @@ class SetKeylessEntityTests {
                     "unable to create: duplicate"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to create: duplicate"
                 ),
             )
@@ -190,7 +192,7 @@ class SetKeylessEntityTests {
                     "unable to update"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to update"
                 ),
                 ElementModelError("/city_info/Fremont/California/USA", "unable to update"),
@@ -200,7 +202,7 @@ class SetKeylessEntityTests {
                     "unable to update"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to update"
                 ),
             )
@@ -234,8 +236,12 @@ class SetKeylessEntityTests {
         val expectedDeleteResponse = Response.Success
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
+        // The delete request removes the keyless entities and their keyed
+        // parents whole, but the root entity itself is only field-deleted, so
+        // its shell is retained (mirroring core `set()`).
+        val afterDeleteRowsExpected = readFile("operator/my_sql_delete_keyless_entities_bottoms_up_results.txt")
         val afterUpdateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterUpdateRows)
+        assertEquals(afterDeleteRowsExpected, afterUpdateRows)
     }
 
     @Test
@@ -273,7 +279,7 @@ class SetKeylessEntityTests {
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
@@ -285,7 +291,7 @@ class SetKeylessEntityTests {
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to create: no parent or target entity"
                 ),
             )
@@ -297,7 +303,11 @@ class SetKeylessEntityTests {
     }
 
     @Test
-    fun `set() must fail when deleting a keyless entity that has children in the database`() {
+    fun `set() must succeed when deleting a single-composition entity that has children in the database`() {
+        // An emptied single composition carries no children in the request by
+        // construction, so its nested rows are removed by field-path prefix
+        // (mirroring core `set()`, where a keys-only DELETE removes the whole
+        // subtree). The parent shells are retained.
         val create = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
         decodeJsonFileIntoEntity(
             "model/my_sql_create_keyless_entities.json",
@@ -338,22 +348,20 @@ class SetKeylessEntityTests {
             multiAuxDecodingStateMachineFactory = auxDecodingFactory,
             entity = delete
         )
-        val expectedDeleteResponse = Response.ErrorList(
-            ErrorCode.CLIENT_ERROR,
-            listOf(
-                ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless",
-                    "unable to delete: has children or source entity"
-                ),
-                ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless",
-                    "unable to delete: has children or source entity"
-                ),
-            )
-        )
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
-        assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
-        val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(afterCreateRows, afterDeleteRows)
+        assertSetResponse(Response.Success, actualDeleteResponse)
+        // Nested rows are gone, parent shells are retained.
+        val keylessTables = getTableRows(
+            testDataSource,
+            TEST_DATABASE,
+            "keyless__keyless",
+            "keyless__keyless_child",
+            "keyless__keyed_child"
+        )
+        assertFalse(keylessTables.contains("* Row"), "Keyless tables must be empty:\n$keylessTables")
+        val personRows = getTableRows(testDataSource, TEST_DATABASE, "main__address_book_person")
+        assertTrue(personRows.contains("cc477201-48ec-4367-83a4-7fdbd92f8a6f"), "Person shell must be retained")
+        val cityRows = getTableRows(testDataSource, TEST_DATABASE, "city__city_info")
+        assertTrue(cityRows.contains("Fremont"), "City shell must be retained")
     }
 }

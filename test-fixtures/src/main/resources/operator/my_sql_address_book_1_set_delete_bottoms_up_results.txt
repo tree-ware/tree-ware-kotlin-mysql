@@ -1,0 +1,33 @@
++ Database test__address_book +
+
+= Table city__city_info =
+
+= Table crypto__password =
+
+= Table crypto__secret =
+
+= Table keyless__keyed_child =
+
+= Table keyless__keyless =
+
+= Table keyless__keyless_child =
+
+= Table main__address_book_person =
+
+= Table main__address_book_relation =
+
+= Table main__address_book_root =
+
+* Row 1 *
+created_on_: 2022-04-14 00:40:41.450
+updated_on_: 2022-04-14 00:40:41.450
+field_path_: /
+singleton_key_: 0
+name: Super Heroes
+last_updated: 2022-04-19 17:52:57
+
+= Table main__address_book_settings =
+
+= Table main__advanced_settings =
+
+= Table main__person_group =

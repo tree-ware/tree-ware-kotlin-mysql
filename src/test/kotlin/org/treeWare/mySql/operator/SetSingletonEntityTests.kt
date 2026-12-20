@@ -187,8 +187,13 @@ class SetSingletonEntityTests {
         val expectedDeleteResponse = Response.Success
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
+        // The request whole-deletes the `advanced` singleton but only
+        // field-deletes `settings` (it carries a valued child), so the
+        // `settings` shell is retained along with the root shell (mirroring
+        // core `set()`).
+        val afterDeleteRowsExpected = readFile("operator/my_sql_delete_singleton_entities_bottoms_up_results.txt")
         val afterUpdateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterUpdateRows)
+        assertEquals(afterDeleteRowsExpected, afterUpdateRows)
     }
 
     @Test
@@ -228,7 +233,7 @@ class SetSingletonEntityTests {
     }
 
     @Test
-    fun `set() must fail when deleting a singleton entity that has children in the database`() {
+    fun `set() must succeed when wiping the tree with an empty root delete`() {
         val create = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
         decodeJsonFileIntoEntity(
             "model/my_sql_create_singleton_entities.json",
@@ -252,19 +257,14 @@ class SetSingletonEntityTests {
             multiAuxDecodingStateMachineFactory = auxDecodingFactory,
             entity = delete
         )
-        val expectedDeleteResponse = Response.ErrorList(
-            ErrorCode.CLIENT_ERROR,
-            listOf(
-                ElementModelError(
-                    "/: unable to delete",
-                    "has children or source entity"
-                )
-            )
-        )
+        // An empty root DELETE removes the whole tree (mirroring core
+        // `set()`, where it detaches all fields), so the wipe succeeds and
+        // the database is empty afterwards.
+        val expectedDeleteResponse = Response.Success
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(afterCreateRows, afterDeleteRows)
+        assertEquals(emptyDatabaseRows, afterDeleteRows)
     }
 
     @Test

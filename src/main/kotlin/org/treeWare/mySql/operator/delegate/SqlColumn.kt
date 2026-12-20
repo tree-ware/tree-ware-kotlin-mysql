@@ -186,7 +186,15 @@ private fun getCompositionSqlColumns(
     val compositionMeta = getMetaModelResolved(fieldMeta)?.compositionMeta
     val entityFullName = getMetaModelResolved(compositionMeta)?.fullName
     val setEntityDelegate = setEntityDelegates?.get(entityFullName)
-    if (setEntityDelegate?.isSingleValue() != true) throw IllegalStateException("Getting composition as a single SQL column")
+    if (setEntityDelegate?.isSingleValue() != true) {
+        // A null value for a separately-stored composition never reaches here
+        // (dropped compositions are deleted, not columnized); anything else
+        // is a programming error.
+        if (fieldValue == null) return emptyList()
+        throw IllegalStateException("Getting composition as a single SQL column")
+    }
+    // A nulled inline (delegated) composition clears its column.
+    if (fieldValue == null) return listOf(SingleValuedSqlColumn(null, getMetaName(fieldMeta), null))
     return if (forSelectClause) {
         val getEntityDelegate = getEntityDelegates?.get(entityFullName) as MySqlGetEntityDelegate?
             ?: throw IllegalStateException("Get entity delegate is missing")

@@ -23,7 +23,9 @@ import java.time.Clock
 import java.time.Instant
 import java.time.ZoneOffset
 import kotlin.test.assertEquals
+import kotlin.test.assertFalse
 import kotlin.test.assertNotEquals
+import kotlin.test.assertTrue
 
 private const val TEST_DATABASE = "test__address_book"
 
@@ -56,11 +58,13 @@ class SetDeleteTests {
 
 
     @Test
-    fun `Set-delete must fail if entities to be deleted have children in the database`() {
+    fun `Set-delete must succeed when deleting an entity that has children in the database`() {
         // Test strategy:
         // 1) create a model using the model in `SetCreateTests`. Verify that the model is in the DB.
-        // 2) attempt to delete an entity from the above model that has child entities.
-        // 3) the deletion attempt should fail and nothing should be deleted from the database.
+        // 2) delete an entity from the above model that has child entities.
+        // 3) the deletion should succeed and remove the entity along with its
+        // nested members (mirroring core `set()`, where a keys-only DELETE
+        // removes the whole subtree).
 
         // 1) create a model using the model in `SetCreateTests`.
         val create = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
@@ -76,13 +80,19 @@ class SetDeleteTests {
         val afterCreateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
         assertEquals(expectedRows, afterCreateRows)
 
-        // 2) attempt to delete an entity from the above model that has child entities.
+        // 2) delete entities from the above model that have child entities. Both
+        // Clark and Lois are deleted: Lois's relation targets Clark, so Clark
+        // can only be deleted once Lois's cascade removes that relation.
         val deleteJson = """
             |{
             |  "person": [
             |    {
             |      "set_": "delete",
             |      "id": "cc477201-48ec-4367-83a4-7fdbd92f8a6f"
+            |    },
+            |    {
+            |      "set_": "delete",
+            |      "id": "a8aacf55-7810-4b43-afe5-4344f25435fd"
             |    }
             |  ]
             |}
@@ -95,19 +105,20 @@ class SetDeleteTests {
         )
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = clock)
 
-        // 3) the deletion attempt should fail and nothing should be deleted from the database.
-        val expectedDeleteResponse = Response.ErrorList(
-            ErrorCode.CLIENT_ERROR,
-            listOf(
-                ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f",
-                    "unable to delete: has children or source entity"
-                )
-            )
-        )
-        assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
+        // 3) the deletion should succeed; Clark's and Lois's nested members
+        // are gone but the rest of the database is untouched.
+        assertSetResponse(Response.Success, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(afterCreateRows, afterDeleteRows)
+        assertNotEquals(afterCreateRows, afterDeleteRows)
+        assertFalse(
+            afterDeleteRows.contains("cc477201-48ec-4367-83a4-7fdbd92f8a6f"),
+            "Clark and his nested members must be deleted:\n$afterDeleteRows"
+        )
+        assertFalse(
+            afterDeleteRows.contains("a8aacf55-7810-4b43-afe5-4344f25435fd"),
+            "Lois and her nested members must be deleted:\n$afterDeleteRows"
+        )
+        assertTrue(afterDeleteRows.contains("ec983c56-320f-4d66-9dde-f180e8ac3807"), "Jimmy must be retained")
     }
 
     @Test
@@ -229,7 +240,8 @@ class SetDeleteTests {
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        val expectedDeleteRows = readFile("operator/my_sql_address_book_1_set_delete_bottoms_up_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test
@@ -310,7 +322,8 @@ class SetDeleteTests {
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        val expectedDeleteRows = readFile("operator/my_sql_set_delete_with_associations_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test
@@ -391,7 +404,8 @@ class SetDeleteTests {
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        val expectedDeleteRows = readFile("operator/my_sql_set_delete_with_associations_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test
