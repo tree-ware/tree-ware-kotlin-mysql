@@ -56,8 +56,9 @@ internal class MySqlSetDelegate(
     //    deleted entities).
     val commands: List<EntitySqlCommand>
         get() = deleteAssociationCommands +
-                // Nested cascades run before row deletes so members are gone
-                // before any row delete that foreign keys could block.
+                // Dropped-set members and empty-root-wipe cascades run before
+                // row deletes so members are gone before any row delete that
+                // foreign keys could block.
                 deleteNestedCommands +
                 deleteCompositionCommands +
                 createCompositionCommands +
@@ -121,32 +122,56 @@ internal class MySqlSetDelegate(
                     includeKeysInWhere = !parentIsSingle
                 )
             }
-            // A keys-only (or empty) DELETE removes the whole entity. Any
-            // other DELETE detaches only its null-marked fields and
-            // DELETE-marked composition children (handled by their own
-            // setEntity calls), retaining the shell (mirroring
-            // `InMemorySetDelegate` and `delete()`).
-            SetAux.DELETE -> if (isKeysOnly(entity)) {
-                addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
-                // Nested member rows have no identity in this request (an
-                // emptied single composition carries no children, and
-                // wholesale-deleted members are stripped to keys), so they are
-                // removed by field-path prefix (mirroring core `set()`, where
-                // a keys-only DELETE removes the whole subtree). Association
-                // references still restrict via foreign keys.
-                addNestedDropCommands(
-                    requireNotNull(entity.meta) { "Entity at $entityPath does not have meta" },
-                    entityPath
+            // A row DELETE removes the entity's row whole, so a subtree is only
+            // deleted when the request explicitly empties it: every
+            // composition descendant must be listed for deletion (or the
+            // stored entity must already be empty of composition content).
+            // Any stored child row the request leaves behind makes the
+            // database itself reject the parent-row delete with a foreign-key
+            // error (mirrored by `InMemorySetDelegate`, which fails the
+            // delete instead). A keys-only DELETE names the entity itself;
+            // any other DELETE with DELETE-marked composition children names
+            // the whole subtree, provided every other non-key single in the
+            // meta-model is nulled in the request (unmentioned singles are
+            // retained, so such a request is only a partial field-level
+            // delete). A DELETE without DELETE-marked composition children
+            // is a partial field-level delete handled with an UPDATE that
+            // retains the shell.
+            SetAux.DELETE -> {
+                val (updateFields, droppedSets) = partitionDroppedSets(associations + other)
+                // Dropped compositions have no member identity, so their rows
+                // are removed by field-path prefix. The set field itself is
+                // explicitly emptied by the null marker.
+                addDroppedSetCommands(droppedSets, entityPath)
+                if (isRootEntity(entity)) {
+                    if (entity.fields.isEmpty()) {
+                        // An empty root DELETE wipes the whole tree: nested
+                        // rows have no identity in this request, so they are
+                        // removed by field-path prefix.
+                        addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
+                        addNestedDropCommands(
+                            requireNotNull(entity.meta) { "Entity at $entityPath does not have meta" },
+                            entityPath
+                        )
+                    } else addFieldDeleteCommands(
+                        tableName,
+                        fieldPath,
+                        entityPath,
+                        keys,
+                        updateFields,
+                        parentIsSingle
+                    )
+                } else if (isKeysOnly(entity) || (hasDeleteChildren(entity) && isFullyNulled(entity))) {
+                    addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
+                } else addFieldDeleteCommands(
+                    tableName,
+                    fieldPath,
+                    entityPath,
+                    keys,
+                    updateFields,
+                    parentIsSingle
                 )
-            } else addFieldDeleteCommands(
-                tableName,
-                fieldPath,
-                entityPath,
-                keys,
-                associations,
-                other,
-                parentIsSingle
-            )
+            }
         }
         return Response.Success
     }
@@ -268,12 +293,11 @@ internal class MySqlSetDelegate(
     }
 
     /**
-     * Issues an UPDATE clearing the null-marked fields of a field-level
-     * DELETE request (present-with-null singles and null-marked association
-     * sets). Composition children marked DELETE are handled by their own
-     * setEntity calls; dropped composition sets are deleted by
-     * [addDroppedSetCommands]. Valued fields cannot appear here (rejected by
-     * `validateSet`) and keys are identity, so both are skipped.
+     * Issues an UPDATE clearing the null-marked fields of a partial
+     * field-level DELETE request (present-with-null singles and null-marked
+     * association sets). Dropped composition sets are deleted by the caller
+     * via [addDroppedSetCommands]. Valued fields cannot appear here (rejected
+     * by `validateSet`) and keys are identity, so both are skipped.
      *
      * `rowCount` is `null`: deleting a missing entity is a no-op success
      * (mirroring `InMemorySetDelegate`), so a field-level DELETE that matches
@@ -284,13 +308,10 @@ internal class MySqlSetDelegate(
         fieldPath: String,
         entityPath: String,
         keys: List<SingleFieldModel>,
-        associations: List<FieldModel>,
-        other: List<FieldModel>,
+        updateFields: List<FieldModel>,
         parentIsSingle: Boolean
     ) {
         if (connection == null) return
-        val (updateFields, droppedSets) = partitionDroppedSets(associations + other)
-        addDroppedSetCommands(droppedSets, entityPath)
         val nullMarkers = updateFields.filter { isNullMarker(it) && !isKeyField(it) }
         val clearedDelegatedSingles = updateFields.filter { isWholeDeletedDelegatedSingle(it) && !isKeyField(it) }
         if (nullMarkers.isEmpty() && clearedDelegatedSingles.isEmpty()) return
@@ -345,6 +366,56 @@ internal class MySqlSetDelegate(
     }
 
     /**
+     * Returns true if [entity] explicitly lists composition children for
+     * deletion (a DELETE aux on a composition field or on a composition
+     * value or set member). Together with [isFullyNulled], such a request
+     * names the whole subtree: its row is deleted whole, and any stored
+     * child row it leaves behind makes the database reject the delete with
+     * a foreign-key error.
+     */
+    private fun hasDeleteChildren(entity: EntityModel): Boolean =
+        entity.fields.values.any { field ->
+            if (isKeyField(field)) return@any false
+            if (getSetAux(field) == SetAux.DELETE) return@any true
+            when (field) {
+                is SingleFieldModel -> {
+                    val value = field.value
+                    value is EntityModel && getSetAux(value) == SetAux.DELETE
+                }
+                is SetFieldModel -> !field.isNull &&
+                    field.values.any {
+                        (it as? EntityModel)?.let { member -> getSetAux(member) == SetAux.DELETE } ?: false
+                    }
+                else -> false
+            }
+        }
+
+    /**
+     * Returns true if every non-key, non-composition, non-association single
+     * in the meta-model is nulled in [entity] (keys need no marker,
+     * composition children are listed for deletion instead, and associations
+     * die with the row). Together with [hasDeleteChildren], this distinguishes
+     * an explicit whole-subtree delete (row deleted whole) from a partial
+     * field-level delete whose unmentioned singles must be retained.
+     */
+    private fun isFullyNulled(entity: EntityModel): Boolean {
+        val meta = entity.meta ?: return false
+        return getFieldsMeta(meta).values.all { fieldMetaElement ->
+            val fieldMeta = fieldMetaElement as? EntityModel ?: return@all true
+            if (isKeyFieldMeta(fieldMeta)) return@all true
+            val fieldType = getFieldTypeMeta(fieldMeta)
+            if (fieldType == FieldType.COMPOSITION || fieldType == FieldType.ASSOCIATION) return@all true
+            if (getMultiplicityMeta(fieldMeta) == Multiplicity.SET) {
+                // Dropped sets are explicitly emptied by their null marker.
+                val requestField = entity.getField(getMetaName(fieldMeta)) as? SetFieldModel ?: return@all false
+                return@all requestField.isNull
+            }
+            val requestField = entity.getField(getMetaName(fieldMeta)) as? SingleFieldModel ?: return@all false
+            requestField.value == null
+        }
+    }
+
+    /**
      * Returns true if [field] is an inline (delegated) single composition
      * whose whole value is marked DELETE and carries no non-key fields. Such
      * a request specifies the inline value itself (mirroring
@@ -392,12 +463,11 @@ internal class MySqlSetDelegate(
     }
 
     /**
-     * Deletes rows nested under a whole-deleted entity, cascading into nested
-     * composition tables. Rows are addressed by the stored `field_path` prefix
-     * (the deleted entity's entity path). Members with their own delete
-     * commands are matched redundantly but harmlessly; members with no
-     * identity in this request (e.g. children of an emptied single
-     * composition) are removed only this way.
+     * Deletes rows nested under an empty-root whole-tree wipe, cascading into
+     * nested composition tables. Rows are addressed by the stored `field_path`
+     * prefix. Non-root subtree deletes must list every descendant instead:
+     * any stored child row left behind makes the database reject the
+     * parent-row delete with a foreign-key error.
      *
      * `rowCount` is `null` to allow delete-related commands to pass even if
      * they don't match any rows.

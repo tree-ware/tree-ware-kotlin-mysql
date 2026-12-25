@@ -1,12 +1,6 @@
 UPDATE test__address_book.main__address_book_person
   SET self__id = NULL
   WHERE id = UUID_TO_BIN('a8aacf55-7810-4b43-afe5-4344f25435fd') AND field_path_ = '/person';
-DELETE FROM test__address_book.main__address_book_relation WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
-DELETE FROM test__address_book.crypto__password WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
-DELETE FROM test__address_book.crypto__secret WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
-DELETE FROM test__address_book.keyless__keyless_child WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
-DELETE FROM test__address_book.keyless__keyed_child WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
-DELETE FROM test__address_book.keyless__keyless WHERE field_path_ LIKE '/person/a8aacf55-7810-4b43-afe5-4344f25435fd/%' ESCAPE '\\';
 DELETE FROM test__address_book.main__address_book_person
   WHERE id = UUID_TO_BIN('a8aacf55-7810-4b43-afe5-4344f25435fd') AND field_path_ = '/person';
 INSERT INTO test__address_book.main__address_book_relation

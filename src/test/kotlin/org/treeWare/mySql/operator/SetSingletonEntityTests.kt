@@ -187,10 +187,8 @@ class SetSingletonEntityTests {
         val expectedDeleteResponse = Response.Success
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
-        // The request whole-deletes the `advanced` singleton but only
-        // field-deletes `settings` (it carries a valued child), so the
-        // `settings` shell is retained along with the root shell (mirroring
-        // core `set()`).
+        // The singletons are removed whole; only the root shell (which is
+        // never deleted) is retained.
         val afterDeleteRowsExpected = readFile("operator/my_sql_delete_singleton_entities_bottoms_up_results.txt")
         val afterUpdateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
         assertEquals(afterDeleteRowsExpected, afterUpdateRows)

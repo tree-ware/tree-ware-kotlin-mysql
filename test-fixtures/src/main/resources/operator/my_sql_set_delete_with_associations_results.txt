@@ -14,20 +14,6 @@
 
 = Table main__address_book_person =
 
-* Row 1 *
-created_on_: 2022-04-14 00:40:41.450
-updated_on_: 2022-04-14 00:40:41.450
-field_path_: /person
-id: cc477201-48ec-4367-83a4-7fdbd92f8a6f
-first_name: Clark
-last_name: Kent
-hero_name: null
-picture: null
-self: null
-self__id: null
-main__address_book_root__singleton_key_: 0
-main__person_group__id: null
-
 = Table main__address_book_relation =
 
 = Table main__address_book_root =
