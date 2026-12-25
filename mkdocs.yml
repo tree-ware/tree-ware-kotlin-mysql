@@ -1,0 +1,31 @@
+site_name: Tree-Ware Kotlin MySQL
+site_url: https://www.tree-ware.org/tree-ware-kotlin-mysql/
+nav:
+  - Home: index.md
+  - User Docs:
+    - Overview: user/index.md
+    - Database and Tables: user/database-and-tables.md
+  - Contributor Docs:
+    - Overview: contributor/index.md
+    - Database and Tables: contributor/database-and-tables.md
+    - Set Models: contributor/set-models.md
+    - Versioning: contributor/versioning.md
+plugins:
+  - search
+theme:
+  name: material
+  palette:
+    scheme: slate
+    primary: light green
+    accent: green
+  features:
+    - navigation.expand
+    - navigation.footer
+    - navigation.indexes
+    - navigation.path
+    - navigation.sections
+    - navigation.tracking
+    - search.highlight
+    - search.suggest
+    - toc.follow
+    - toc.integrate

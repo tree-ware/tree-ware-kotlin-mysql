@@ -1,9 +1,6 @@
 ---
-title: Database and Tables layout: titled nav_order: 1 parent: User Docs
+title: "Database and Tables"
 ---
-
-{% include toc.md %}
-
 # Introduction
 
 The tree-ware MySQL library helps create a database and tables in MySQL to store tree-ware models.
@@ -23,4 +20,4 @@ entity is supported. Use this point entity as the field type (composition), and 
 at startup to register the necessary operator delegates.
 
 [geo meta-model]: https://github.com/tree-ware/tree-ware-kotlin-core/blob/master/src/commonMain/resources/org/treeWare/metaModel/geo.json
-[operator delegates]: http://www.tree-ware.org/tree-ware-kotlin-core/contributor/operator-delegates.html
+[operator delegates]: http://www.tree-ware.org/tree-ware-kotlin-core/contributor/operator-delegates/
