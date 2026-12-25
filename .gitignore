@@ -19,3 +19,7 @@ gradle-app.setting
 
 # # Work around https://youtrack.jetbrains.com/issue/IDEA-116898
 # gradle/wrapper/gradle-wrapper.properties
+
+# MkDocs docs site (Material for MkDocs)
+site/
+mkdocs-material-venv/

@@ -1,22 +1,16 @@
 ---
 title: "Set Models"
-layout: "titled"
-nav_order: "c"
-parent: "Contributor Docs"
 ---
-
-{% include toc.md %}
-
 # MySqlSetDelegate
 
-The [`set()` operator](http://www.tree-ware.org/tree-ware-kotlin-core/contributor/set-models.html) in the tree-ware core
+The [`set()` operator](http://www.tree-ware.org/tree-ware-kotlin-core/contributor/set-models/) in the tree-ware core
 library uses a DB-specific delegate to set models in the DB. `MySqlSetDelegate` is a delegate for setting a model in
 MySQL. The delegate programmatically issues SQL commands in a transaction to set the model in the DB.
 
 ## UPSERT
 
 Since tree-ware stores all instances of an entity in a single table and requires system-wide-unique
-keys [when targeting MySQL](database-and-tables.md#Tables), it can lead to issues if UPSERT is used to set data. It is
+keys [when targeting MySQL](database-and-tables.md#tables), it can lead to issues if UPSERT is used to set data. It is
 possible for a user to accidentally or maliciously set entities that the user does not have access to. The RBAC layer
 will not catch this if the accidental/malicious access is a descendant of an ancestor the user has access to. An example
 will help clarify this:

@@ -1,12 +1,6 @@
 ---
 title: "Database and Tables"
-layout: "titled"
-nav_order: "b"
-parent: "Contributor Docs"
 ---
-
-{% include toc.md %}
-
 # Introduction
 
 The `createDatabase()` operator creates the database and tables in MySQL to store tree-ware models.
@@ -212,7 +206,7 @@ The following columns are always indexed:
 * The `parent$` column.
 
 * Unique indexes for the columns corresponding to the fields in the
-  [uniqueness](http://www.tree-ware.org/tree-ware-kotlin-core/user/fields.html#uniqueness) definition in the meta-model.
+  [uniqueness](http://www.tree-ware.org/tree-ware-kotlin-core/user/fields/#uniqueness) definition in the meta-model.
 * Unique indexes for the first keyed parents of an entity without key fields. Entities without keys can only be used in
   1:1 compositions and hence their parent keys have to be unique.
 * Columns corresponding to the fields specified in the `indexes` list in `my_sql_` aux data in the meta-model

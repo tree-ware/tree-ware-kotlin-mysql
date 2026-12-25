@@ -1,12 +1,6 @@
 ---
 title: "Versioning"
-layout: "titled"
-nav_order: "d"
-parent: "Contributor Docs"
 ---
-
-{% include toc.md %}
-
 # Introduction
 
 Tree-ware generates [Liquibase](https://www.liquibase.org) change-sets to migrate the database as the meta-model
