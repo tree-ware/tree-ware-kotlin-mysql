@@ -1,0 +1,31 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/contributor/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/contributor/database-and-tables/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/contributor/set-models/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/contributor/versioning/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/user/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+    <url>
+         <loc>https://www.tree-ware.org/tree-ware-kotlin-mysql/user/database-and-tables/</loc>
+         <lastmod>2026-12-26</lastmod>
+    </url>
+</urlset>

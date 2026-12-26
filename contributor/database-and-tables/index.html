@@ -1,0 +1,901 @@
+
+<!doctype html>
+<html lang="en" class="no-js">
+  <head>
+    
+      <meta charset="utf-8">
+      <meta name="viewport" content="width=device-width,initial-scale=1">
+      
+      
+      
+        <link rel="canonical" href="https://www.tree-ware.org/tree-ware-kotlin-mysql/contributor/database-and-tables/">
+      
+      
+        <link rel="prev" href="../">
+      
+      
+        <link rel="next" href="../set-models/">
+      
+      
+        
+      
+      
+      <link rel="icon" href="../../assets/images/favicon.png">
+      <meta name="generator" content="mkdocs-1.6.1, mkdocs-material-9.8.3">
+    
+    
+      
+        <title>Database and Tables - Tree-Ware Kotlin MySQL</title>
+      
+    
+    
+      <link rel="stylesheet" href="../../assets/stylesheets/main.57a0d79d.min.css">
+      
+        
+        <link rel="stylesheet" href="../../assets/stylesheets/palette.fb2fffe2.min.css">
+      
+      
+
+
+    
+    
+      
+    
+    
+      
+        
+        
+        <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+        <link rel="stylesheet" href="https://fonts.googleapis.com/css?family=Roboto:300,300i,400,400i,700,700i%7CRoboto+Mono:400,400i,700,700i&display=fallback">
+        <style>:root{--md-text-font:"Roboto";--md-code-font:"Roboto Mono"}</style>
+      
+    
+    
+    <script>__md_scope=new URL("../..",location),__md_hash=e=>[...e].reduce((e,_)=>(e<<5)-e+_.charCodeAt(0),0),__md_get=(e,_=localStorage,t=__md_scope)=>JSON.parse(_.getItem(t.pathname+"."+e)),__md_set=(e,_,t=localStorage,a=__md_scope)=>{try{t.setItem(a.pathname+"."+e,JSON.stringify(_))}catch(e){}}</script>
+    
+      
+
+    
+    
+  </head>
+  
+  
+    
+    
+    
+    
+    
+    <body dir="ltr" data-md-color-scheme="slate" data-md-color-primary="light-green" data-md-color-accent="green">
+  
+    
+    <input class="md-toggle" data-md-toggle="drawer" type="checkbox" id="__drawer" autocomplete="off">
+    <input class="md-toggle" data-md-toggle="search" type="checkbox" id="__search" autocomplete="off">
+    <label class="md-overlay" for="__drawer"></label>
+    <div data-md-component="skip">
+      
+        
+        <a href="#introduction" class="md-skip">
+          Skip to content
+        </a>
+      
+    </div>
+    <div data-md-component="announce">
+      
+    </div>
+    
+    
+      
+
+  
+
+<header class="md-header md-header--shadow" data-md-component="header">
+  <nav class="md-header__inner md-grid" aria-label="Header">
+    <a href="../.." title="Tree-Ware Kotlin MySQL" class="md-header__button md-logo" aria-label="Tree-Ware Kotlin MySQL" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    <label class="md-header__button md-icon" for="__drawer">
+      
+      <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M3 6h18v2H3zm0 5h18v2H3zm0 5h18v2H3z"/></svg>
+    </label>
+    <div class="md-header__title" data-md-component="header-title">
+      <div class="md-header__ellipsis">
+        <div class="md-header__topic">
+          <span class="md-ellipsis">
+            Tree-Ware Kotlin MySQL
+          </span>
+        </div>
+        <div class="md-header__topic" data-md-component="header-topic">
+          <span class="md-ellipsis">
+            
+              Database and Tables
+            
+          </span>
+        </div>
+      </div>
+    </div>
+    
+      
+    
+    
+    
+    
+      
+      
+        <label class="md-header__button md-icon" for="__search">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        </label>
+        <div class="md-search" data-md-component="search" role="dialog">
+  <label class="md-search__overlay" for="__search"></label>
+  <div class="md-search__inner" role="search">
+    <form class="md-search__form" name="search">
+      <input type="text" class="md-search__input" name="query" aria-label="Search" placeholder="Search" autocapitalize="off" autocorrect="off" autocomplete="off" spellcheck="false" data-md-component="search-query" required>
+      <label class="md-search__icon md-icon" for="__search">
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M9.5 3A6.5 6.5 0 0 1 16 9.5c0 1.61-.59 3.09-1.56 4.23l.27.27h.79l5 5-1.5 1.5-5-5v-.79l-.27-.27A6.52 6.52 0 0 1 9.5 16 6.5 6.5 0 0 1 3 9.5 6.5 6.5 0 0 1 9.5 3m0 2C7 5 5 7 5 9.5S7 14 9.5 14 14 12 14 9.5 12 5 9.5 5"/></svg>
+        
+        <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+      </label>
+      <nav class="md-search__options" aria-label="Search">
+        
+        <button type="reset" class="md-search__icon md-icon" title="Clear" aria-label="Clear" tabindex="-1">
+          
+          <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M19 6.41 17.59 5 12 10.59 6.41 5 5 6.41 10.59 12 5 17.59 6.41 19 12 13.41 17.59 19 19 17.59 13.41 12z"/></svg>
+        </button>
+      </nav>
+      
+        <div class="md-search__suggest" data-md-component="search-suggest"></div>
+      
+    </form>
+    <div class="md-search__output">
+      <div class="md-search__scrollwrap" tabindex="0" data-md-scrollfix>
+        <div class="md-search-result" data-md-component="search-result">
+          <div class="md-search-result__meta">
+            Initializing search
+          </div>
+          <ol class="md-search-result__list" role="presentation"></ol>
+        </div>
+      </div>
+    </div>
+  </div>
+</div>
+      
+    
+    
+  </nav>
+  
+</header>
+    
+    <div class="md-container" data-md-component="container">
+      
+      
+        
+          
+        
+      
+      <main class="md-main" data-md-component="main">
+        <div class="md-main__inner md-grid">
+          
+            
+              
+              <div class="md-sidebar md-sidebar--primary" data-md-component="sidebar" data-md-type="navigation" >
+                <div class="md-sidebar__scrollwrap">
+                  <div class="md-sidebar__inner">
+                    
+
+
+
+  
+
+<nav class="md-nav md-nav--primary md-nav--integrated" aria-label="Navigation" data-md-level="0">
+  <label class="md-nav__title" for="__drawer">
+    <a href="../.." title="Tree-Ware Kotlin MySQL" class="md-nav__button md-logo" aria-label="Tree-Ware Kotlin MySQL" data-md-component="logo">
+      
+  
+  <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M12 8a3 3 0 0 0 3-3 3 3 0 0 0-3-3 3 3 0 0 0-3 3 3 3 0 0 0 3 3m0 3.54C9.64 9.35 6.5 8 3 8v11c3.5 0 6.64 1.35 9 3.54 2.36-2.19 5.5-3.54 9-3.54V8c-3.5 0-6.64 1.35-9 3.54"/></svg>
+
+    </a>
+    Tree-Ware Kotlin MySQL
+  </label>
+  
+  <ul class="md-nav__list" data-md-scrollfix>
+    
+      
+      
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../.." class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Home
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+    
+      
+      
+  
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--section md-nav__item--nested">
+      
+        
+        
+          
+        
+        <input class="md-nav__toggle md-toggle md-toggle--indeterminate" type="checkbox" id="__nav_2" >
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../../user/" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    User Docs
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_2" id="__nav_2_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_2_label" aria-expanded="false">
+          <label class="md-nav__title" for="__nav_2">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    User Docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../../user/database-and-tables/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database and Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+      
+      
+  
+  
+    
+  
+  
+  
+    
+    
+      
+        
+          
+        
+      
+        
+      
+        
+      
+        
+      
+    
+    
+    
+      
+        
+        
+      
+    
+    
+    <li class="md-nav__item md-nav__item--active md-nav__item--section md-nav__item--nested">
+      
+        
+        
+        <input class="md-nav__toggle md-toggle " type="checkbox" id="__nav_3" checked>
+        
+          
+          <div class="md-nav__link md-nav__container">
+            <a href="../" class="md-nav__link ">
+              
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Contributor Docs
+  
+
+    
+  </span>
+  
+  
+
+            </a>
+            
+              
+              <label class="md-nav__link " for="__nav_3" id="__nav_3_label" tabindex="">
+                <span class="md-nav__icon md-icon"></span>
+              </label>
+            
+          </div>
+        
+        <nav class="md-nav" data-md-level="1" aria-labelledby="__nav_3_label" aria-expanded="true">
+          <label class="md-nav__title" for="__nav_3">
+            <span class="md-nav__icon md-icon"></span>
+            
+  
+    Contributor Docs
+  
+
+          </label>
+          <ul class="md-nav__list" data-md-scrollfix>
+            
+              
+            
+              
+                
+  
+  
+    
+  
+  
+  
+    <li class="md-nav__item md-nav__item--active">
+      
+      <input class="md-nav__toggle md-toggle" type="checkbox" id="__toc">
+      
+      
+        
+      
+      
+      <a href="./" class="md-nav__link md-nav__link--active">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Database and Tables
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+      
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../set-models/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Set Models
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+              
+                
+  
+  
+  
+  
+    <li class="md-nav__item">
+      <a href="../versioning/" class="md-nav__link">
+        
+  
+  
+  <span class="md-ellipsis">
+    
+  
+    Versioning
+  
+
+    
+  </span>
+  
+  
+
+      </a>
+    </li>
+  
+
+              
+            
+          </ul>
+        </nav>
+      
+    </li>
+  
+
+    
+  </ul>
+</nav>
+                  </div>
+                </div>
+              </div>
+            
+            
+          
+          
+            <div class="md-content" data-md-component="content">
+              
+                
+
+
+
+  
+
+
+  <nav class="md-path" aria-label="Navigation" >
+    <ol class="md-path__list">
+      
+        
+  
+  
+    <li class="md-path__item">
+      <a href="../.." class="md-path__link">
+        
+  <span class="md-ellipsis">
+    Home
+  </span>
+
+      </a>
+    </li>
+  
+
+      
+      
+        
+  
+  
+    
+    
+      <li class="md-path__item">
+        <a href="../" class="md-path__link">
+          
+  <span class="md-ellipsis">
+    Contributor Docs
+  </span>
+
+        </a>
+      </li>
+    
+  
+
+      
+    </ol>
+  </nav>
+
+              
+              <article class="md-content__inner md-typeset">
+                
+                  
+
+
+
+<h1 id="introduction">Introduction</h1>
+<p>The <code>createDatabase()</code> operator creates the database and tables in MySQL to store tree-ware models.</p>
+<h1 id="meta-model-aux-data">Meta-Model Aux Data</h1>
+<p><code>MySqlMetaModelAuxPlugin</code> handles the <a href="../../user/database-and-tables/#meta-model-aux-data"><code>my_sql_</code> aux data</a> in the
+meta-model.</p>
+<h1 id="example-meta-model">Example Meta-Model</h1>
+<p>The following meta-model is used as an example in the sections below:</p>
+<p><img alt="Example meta-model" src="../example-meta-model.drawio.svg" /></p>
+<p>Note that sites can be nested, and devices can be at any level in the site hierarchy.</p>
+<p>The following model (based on the above meta-model) is used as an example in the sections below:</p>
+<pre><code class="language-json">{
+  &quot;organization&quot;: {
+    &quot;id&quot;: &quot;uuid-1&quot;,
+    &quot;name&quot;: &quot;customer 1&quot;,
+    &quot;sites&quot;: [
+      {
+        &quot;id&quot;: &quot;uuid-1&quot;,
+        &quot;name&quot;: &quot;Site 1&quot;,
+        &quot;devices&quot;: [
+          {
+            &quot;id&quot;: &quot;uuid-1&quot;,
+            &quot;name&quot;: &quot;Device 1&quot;
+          },
+          {
+            &quot;id&quot;: &quot;uuid-2&quot;,
+            &quot;name&quot;: &quot;Device 2&quot;
+          }
+        ],
+        &quot;sub_sites&quot;: [
+          {
+            &quot;id&quot;: &quot;uuid-2&quot;,
+            &quot;name&quot;: &quot;Site 1.1&quot;,
+            &quot;devices&quot;: [
+              {
+                &quot;id&quot;: &quot;uuid-3&quot;,
+                &quot;name&quot;: &quot;Device 3&quot;
+              }
+            ],
+            &quot;sub_sites&quot;: [
+              {
+                &quot;id&quot;: &quot;uuid-3&quot;,
+                &quot;name&quot;: &quot;Site 1.1.1&quot;,
+                &quot;devices&quot;: [
+                  {
+                    &quot;id&quot;: &quot;uuid-4&quot;,
+                    &quot;name&quot;: &quot;Device 4&quot;
+                  }
+                ]
+              }
+            ]
+          }
+        ]
+      }
+    ]
+  }
+}
+</code></pre>
+<h1 id="database">Database</h1>
+<p>The database name is created by joining the environment name and the meta-model name, separated by a dollar sign.</p>
+<h1 id="tables">Tables</h1>
+<p>When targeting MySQL, all instances of an entity type are stored in a single table.</p>
+<p>The example meta-model has 3 entity types (<code>organization</code>, <code>site</code>, <code>device</code>), so 3 tables will be created for it.</p>
+<p>The table name is created as explained <a href="../../user/database-and-tables/#meta-model-aux-data">here</a>.</p>
+<p>A table is created for every composition target entity, including entities used only as composition keys. Those
+key-target tables are never written (set skips key-child rows and get never queries them); skipping them is a possible
+follow-up.</p>
+<h1 id="primary-keys">Primary Keys</h1>
+<p>If entity instances are unique only under their parent, then parent paths need to be part of the primary-keys. These
+parent paths can be long when the meta-model is deeply nested or when there are recursive entities in the parent path.
+These paths contain user data, and recursive entities make the length of these paths unbounded. Therefore, parent paths
+cannot be a part of the primary-key when targeting MySQL. Instead, all entities must have system-wide-unique keys when
+targeting MySQL. The keys have to be unique only within a specific entity type, not across entity types.</p>
+<p>The example meta-model uses UUIDs as keys for entities. A UUID value has to be unique only within a given entity type.
+That is why the example model is able to reuse <code>"uuid-1"</code> in an organization instance, in a site instance, and in a
+device instance (this is for illustration purposes only and reusing UUIDs in different entity types is not recommended).</p>
+<p>Composition key fields are flattened into the primary key: each leaf of the key-target entity's keys becomes a
+primary-key column (see below).</p>
+<h1 id="columns">Columns</h1>
+<p>Field names in the meta-model are used as column names. Sometimes column names are derived from multiple fields. In such
+cases, the field names are combined with a double underscore (<code>__</code>). Tree-ware also adds its own columns and the names
+for these end with an underscore.</p>
+<p>The following columns are stored for each entity:</p>
+<ul>
+<li><code>created_on$</code> timestamp column. Tree-ware sets it explicitly in the API layer even though it is marked as
+  <code>NOT NULL DEFAULT CURRENT_TIMESTAMP</code>. It is set when an entity is created.</li>
+<li><code>updated_on$</code> timestamp column. Tree-ware sets it explicitly in the API layer even though it is marked as
+  <code>NOT NULL DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP</code>. It is set when any changes are made to the entity.</li>
+<li>A text representation of the path to the field composing the entity is stored in a non-indexed <code>field_path$</code> TEXT
+  column.</li>
+<li>All non-composition fields in the entity are stored in separate columns.<ul>
+<li>For example:<ul>
+<li>the <code>id</code>, <code>name</code>, and <code>parent</code> fields in the <code>organization</code> entity</li>
+<li>the <code>id</code>, and <code>name</code> fields in the <code>site</code> entity</li>
+<li>the <code>id</code>, <code>name</code>, <code>model</code>, and <code>sw_version</code> fields in the <code>device</code> entity</li>
+</ul>
+</li>
+</ul>
+</li>
+<li>The PRIMARY KEY is made up of only the key field columns.<ul>
+<li>For example, the <code>id</code> fields in the <code>organization</code>, <code>site</code>, and <code>device</code> entities</li>
+</ul>
+</li>
+<li>Composition key fields are flattened: each leaf of the key-target entity's keys is stored in its own column named
+  <code>&lt;composition-key-field&gt;__&lt;leaf&gt;</code>, and each such column is part of the PRIMARY KEY.<ul>
+<li>For example, if the <code>shipment</code> entity has a composition key field called <code>id</code> targeting an entity with key
+  leaves <code>code</code> and <code>seq</code>, the columns are called <code>id__code</code> and <code>id__seq</code>.</li>
+</ul>
+</li>
+<li>Association field values are paths with keys of entities along the path. Since tree-ware requires unique-keys while
+  targeting MySQL, and since the type of the target entity is fixed in the association meta-model, only the target
+  entity's keys need to be stored. The target entity's keys are stored in separate columns. The names for these columns
+  are created by joining the association field name and the target entity key field names with a double underscore
+  (<code>__</code>). The types for these columns is the same as the key columns in the target entity.<ul>
+<li>For example, there is a <code>parent</code> association in the <code>organization</code> entity, and its target entity is
+  the <code>organization</code> entity (self-referential). The <code>id</code> field is the key field in the <code>organization</code> entity. So the
+  <code>parent</code> association is stored in a column called <code>parent__id</code>.</li>
+<li>When the target entity has composition keys, the target keys are flattened first, so the columns are named
+  <code>&lt;association&gt;__&lt;composition-key-field&gt;__&lt;leaf&gt;</code> (for example, <code>hub__id__code</code>).</li>
+</ul>
+</li>
+<li>The columns mentioned above for associations is not sufficient to reconstruct their full paths. So an additional
+  column is used for storing the entire path in a TEXT column. The column name is the association field name.<ul>
+<li>The column value is the JSON representation of the association value. In the future, a more compact path
+  representation <a href="https://github.com/tree-ware/tree-ware-kotlin-mysql/issues/76">will be used</a>.</li>
+<li>An alternate to storing the path is to use the other association columns above to look up the target entity and
+  use its <code>field_path$</code> and keys to build up the association path. While this takes up less storage, it takes up
+  more time. So this approach is not the current choice.</li>
+</ul>
+</li>
+</ul>
+<h1 id="ancestors">Ancestors</h1>
+<p>Since the model is a tree, every entity instance in the model tree has a parent (field) path. Tree-ware supports the
+ability to list all entities under any ancestor in the parent path. To support this, the key fields of each ancestor are
+added as columns in the entity-table. These columns are named by joining the ancestor table names and their key field
+names with a double underscore (<code>__</code>). Composition keys of ancestors are flattened first, so those columns are named
+<code>&lt;ancestor-table&gt;__&lt;composition-key-field&gt;__&lt;leaf&gt;</code> (for example, <code>ck__shipment__id__code</code>).</p>
+<h1 id="recursive-ancestors">Recursive Ancestors</h1>
+<p>Note: <a href="https://github.com/tree-ware/tree-ware-kotlin-mysql/issues/57">not yet supported</a></p>
+<p>The above approach does not work if the ancestor is a recursive entity. In the case of recursive entities, there can be
+many consecutive instances of that entity in the parent path. It is not possible to create columns for each instance
+since the number of instances can vary at runtime.</p>
+<p>The solution is to use a join-table to store the one-to-many relationship: one entity to many instances of its recursive
+ancestors. The join-table is named by joining the entity-table name and the ancestor table name with a dollar sign. The
+join-table has the following columns:</p>
+<ul>
+<li>Columns for the key fields of the entity (whose parent path parts are being stored in this join-table).<ul>
+<li>These columns have the same names and types as their counterparts in the main entity-table.</li>
+<li>Values are the key field values of the entity.</li>
+<li>These columns are indexed so that rows can be removed (via foreign-key constraints) if the corresponding entity is
+  deleted in the entity-table.</li>
+</ul>
+</li>
+<li>Columns for the key fields in the ancestor entity.<ul>
+<li>These columns have the same names and types as their counterparts in the ancestor entity-table, but they are
+  suffixed with a dollar sign in order not to conflict with the columns corresponding to the entity.</li>
+<li>Values are the key field values of the ancestor.</li>
+<li>TBR: do these columns need to be indexed by default to speed up the lookup? Non-recursive ancestors are not
+  indexed by default, so maybe these should not be indexed by default either?</li>
+</ul>
+</li>
+</ul>
+<p>NOTE: if the immediate parent is a recursive-entity, columns for it are also added to the entity-table as described in
+the previous section. This is required in order to restrict the parent from being deleted while it has children.</p>
+<p>TODO: will <a href="https://dev.mysql.com/doc/refman/8.0/en/with.html">CTE</a> be more performant than using a join-table?</p>
+<h1 id="foreign-key-constraints">Foreign Key Constraints</h1>
+<ul>
+<li>The columns for an association are a foreign key to the target.<ul>
+<li>If the association field is a required field, the foreign key is set to <code>ON DELETE RESTRICT</code>.</li>
+<li>Else it is set to
+  <code>ON DELETE SET NULL</code> (<a href="https://github.com/tree-ware/tree-ware-kotlin-mysql/issues/54">not yet supported</a>).</li>
+</ul>
+</li>
+<li>The columns for the immediate parent are a foreign key to the parent entity-table.<ul>
+<li>To prevent a parent from being deleted if it has children, the foreign key is set to <code>ON DELETE RESTRICT</code>.</li>
+<li>The columns for ancestors are also foreign keys, but they are not declared as foreign keys in order to avoid
+  indexes being created automatically for all ancestors.</li>
+</ul>
+</li>
+<li>There is deliberately no foreign key from a parent table's flattened composition-key columns to the key-target
+  table. The key-child row's ancestor foreign key already points back at the parent, and a second foreign key in the
+  other direction would create an insert-order cycle (MySQL cannot defer constraint checks to the end of the
+  transaction).</li>
+<li>The entity columns in the join-table for recursive-entities are foreign keys to the entity in the entity-table.<ul>
+<li>The rows in the join-table need to be removed if the entity in the entity-table is deleted, so the foreign key is
+  set to <code>ON DELETE CASCADE</code>.</li>
+</ul>
+</li>
+</ul>
+<h1 id="indexed-columns">Indexed Columns</h1>
+<p>The following columns are always indexed:</p>
+<ul>
+<li>The columns corresponding to key fields (as a result of being in the PRIMARY KEY).</li>
+<li>
+<p>The <code>parent$</code> column.</p>
+</li>
+<li>
+<p>Unique indexes for the columns corresponding to the fields in the
+  <a href="http://www.tree-ware.org/tree-ware-kotlin-core/user/fields/#uniqueness">uniqueness</a> definition in the meta-model.</p>
+</li>
+<li>Unique indexes for the first keyed parents of an entity without key fields. Entities without keys can only be used in
+  1:1 compositions and hence their parent keys have to be unique.</li>
+<li>Columns corresponding to the fields specified in the <code>indexes</code> list in <code>my_sql_</code> aux data in the meta-model
+  (<a href="https://github.com/tree-ware/tree-ware-kotlin-mysql/issues/56">not yet supported</a>).</li>
+<li>Foreign-key columns (MySQL creates an index automatically if tree-ware does not).</li>
+</ul>
+<h1 id="validations">Validations</h1>
+<ul>
+<li>Identifiers/names for the following should not exceed 64 characters:<ul>
+<li>Database</li>
+<li>Table</li>
+<li>Column</li>
+<li>Index</li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/identifier-length.html">Other identifiers</a> as they get used in tree-ware</li>
+</ul>
+</li>
+<li>Values of the following columns are indexed and should not exceed 3072:<ul>
+<li>Primary key</li>
+<li>Any other columns that are indexed</li>
+</ul>
+</li>
+<li><a href="https://dev.mysql.com/doc/refman/8.0/en/innodb-limits.html">Other limits</a></li>
+</ul>
+
+
+
+
+
+
+
+  
+  
+
+
+
+
+
+
+                
+              </article>
+            </div>
+          
+          
+<script>var target=document.getElementById(location.hash.slice(1));target&&target.name&&(target.checked=target.name.startsWith("__tabbed_"))</script>
+        </div>
+        
+      </main>
+      
+        <footer class="md-footer">
+  
+    
+      
+      <nav class="md-footer__inner md-grid" aria-label="Footer" >
+        
+          
+          <a href="../" class="md-footer__link md-footer__link--prev" aria-label="Previous: Overview">
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M20 11v2H8l5.5 5.5-1.42 1.42L4.16 12l7.92-7.92L13.5 5.5 8 11z"/></svg>
+            </div>
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Previous
+              </span>
+              <div class="md-ellipsis">
+                Overview
+              </div>
+            </div>
+          </a>
+        
+        
+          
+          <a href="../set-models/" class="md-footer__link md-footer__link--next" aria-label="Next: Set Models">
+            <div class="md-footer__title">
+              <span class="md-footer__direction">
+                Next
+              </span>
+              <div class="md-ellipsis">
+                Set Models
+              </div>
+            </div>
+            <div class="md-footer__button md-icon">
+              
+              <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 24 24"><path d="M4 11v2h12l-5.5 5.5 1.42 1.42L19.84 12l-7.92-7.92L10.5 5.5 16 11z"/></svg>
+            </div>
+          </a>
+        
+      </nav>
+    
+  
+  <div class="md-footer-meta md-typeset">
+    <div class="md-footer-meta__inner md-grid">
+      <div class="md-copyright">
+  
+  
+    Made with
+    <a href="https://squidfunk.github.io/mkdocs-material/" target="_blank" rel="noopener">
+      Material for MkDocs
+    </a>
+  
+</div>
+      
+    </div>
+  </div>
+</footer>
+      
+    </div>
+    <div class="md-dialog" data-md-component="dialog">
+      <div class="md-dialog__inner md-typeset"></div>
+    </div>
+    
+    
+    
+      
+      
+      <script id="__config" type="application/json">{"annotate": null, "base": "../..", "features": ["navigation.expand", "navigation.footer", "navigation.indexes", "navigation.path", "navigation.sections", "navigation.tracking", "search.highlight", "search.suggest", "toc.follow", "toc.integrate"], "search": "../../assets/javascripts/workers/search.a7633da7.min.js", "tags": null, "translations": {"clipboard.copied": "Copied to clipboard", "clipboard.copy": "Copy to clipboard", "search.result.more.one": "1 more on this page", "search.result.more.other": "# more on this page", "search.result.none": "No matching documents", "search.result.one": "1 matching document", "search.result.other": "# matching documents", "search.result.placeholder": "Type to start searching", "search.result.term.missing": "Missing", "select.version": "Select version"}, "version": null}</script>
+    
+    
+      <script src="../../assets/javascripts/bundle.a5f9d56c.min.js"></script>
+      
+    
+  </body>
+</html>
