@@ -226,10 +226,13 @@ class SetDeleteTests {
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = clock)
 
         // 3) since set() issues delete commands in reverse order, it should delete the entire model bottoms-up.
+        // Every member is removed whole; only the root shell (which is never
+        // deleted) is retained.
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        val expectedDeleteRows = readFile("operator/my_sql_address_book_1_set_delete_bottoms_up_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test
@@ -286,6 +289,10 @@ class SetDeleteTests {
             |    {
             |      "set_": "delete",
             |      "id": "cc477201-48ec-4367-83a4-7fdbd92f8a6f",
+            |      "first_name": null,
+            |      "last_name": null,
+            |      "hero_name": null,
+            |      "picture": null,
             |      "relation": [
             |        {
             |          "set_": "delete",
@@ -310,7 +317,10 @@ class SetDeleteTests {
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        // Clark and Lois are removed whole; only the root shell (which is
+        // never deleted) is retained.
+        val expectedDeleteRows = readFile("operator/my_sql_set_delete_with_associations_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test
@@ -371,6 +381,10 @@ class SetDeleteTests {
             |    {
             |      "set_": "delete",
             |      "id": "cc477201-48ec-4367-83a4-7fdbd92f8a6f",
+            |      "first_name": null,
+            |      "last_name": null,
+            |      "hero_name": null,
+            |      "picture": null,
             |      "relation": [
             |        {
             |          "set_": "delete",
@@ -391,7 +405,10 @@ class SetDeleteTests {
         val expectedDeleteResponse = Response.Success
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
         val afterDeleteRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterDeleteRows)
+        // Clark and Lois are removed whole; only the root shell (which is
+        // never deleted) is retained.
+        val expectedDeleteRows = readFile("operator/my_sql_set_delete_with_associations_results.txt")
+        assertEquals(expectedDeleteRows, afterDeleteRows)
     }
 
     @Test

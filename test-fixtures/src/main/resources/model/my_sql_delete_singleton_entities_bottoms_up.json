@@ -2,6 +2,8 @@
   "set_": "delete",
   "settings": {
     "set_": "delete",
+    "last_name_first": null,
+    "encrypt_hero_name": null,
     "advanced": {
       "set_": "delete"
     }

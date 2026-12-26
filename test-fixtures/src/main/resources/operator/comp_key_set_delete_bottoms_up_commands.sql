@@ -1,6 +1,3 @@
-UPDATE test__comp_key_test.ck__world
-  SET favorite_shipment__id__code = NULL, favorite_shipment__id__seq = NULL
-  WHERE field_path_ = '/';
 UPDATE test__comp_key_test.ck__shipment
   SET hub__id__code = NULL
   WHERE id__code = 'PR' AND id__seq = '1' AND field_path_ = '/primary_shipment';
@@ -23,12 +20,10 @@ DELETE FROM test__comp_key_test.ck__parcel
 DELETE FROM test__comp_key_test.ck__shipment
   WHERE id__code = 'S' AND id__seq = '1' AND field_path_ = '/shipments';
 DELETE FROM test__comp_key_test.ck__label
-  WHERE field_path_ = '/primary_shipment/PR/1/label';
+  WHERE field_path_ = '/primary_shipment/label';
 DELETE FROM test__comp_key_test.ck__parcel
-  WHERE tracking_id = UUID_TO_BIN('33333333-3333-3333-3333-333333333333') AND field_path_ = '/primary_shipment/PR/1/parcels';
+  WHERE tracking_id = UUID_TO_BIN('33333333-3333-3333-3333-333333333333') AND field_path_ = '/primary_shipment/parcels';
 DELETE FROM test__comp_key_test.ck__shipment
   WHERE id__code = 'PR' AND id__seq = '1' AND field_path_ = '/primary_shipment';
 DELETE FROM test__comp_key_test.ck__warehouse
   WHERE id__code = 'WH-1' AND field_path_ = '/warehouses';
-DELETE FROM test__comp_key_test.ck__world
-  WHERE field_path_ = '/';

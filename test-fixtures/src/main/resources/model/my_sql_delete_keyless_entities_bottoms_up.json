@@ -4,8 +4,13 @@
     {
       "set_": "delete",
       "id": "cc477201-48ec-4367-83a4-7fdbd92f8a6f",
+      "first_name": null,
+      "last_name": null,
+      "hero_name": null,
+      "picture": null,
       "keyless": {
         "set_": "delete",
+        "name": null,
         "keyless_child": {
           "set_": "delete"
         },
@@ -22,8 +27,12 @@
       "name": "Fremont",
       "state": "California",
       "country": "USA",
+      "info": null,
+      "latitude": null,
+      "longitude": null,
       "keyless": {
         "set_": "delete",
+        "name": null,
         "keyless_child": {
           "set_": "delete"
         },

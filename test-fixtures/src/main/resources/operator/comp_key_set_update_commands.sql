@@ -6,7 +6,7 @@ UPDATE test__comp_key_test.ck__warehouse
   WHERE id__code = 'WH-1' AND field_path_ = '/warehouses';
 UPDATE test__comp_key_test.ck__shipment
   SET updated_on_ = '2022-04-14T00:40:41.450', description = 'Primary shipment rerouted'
-  WHERE id__code = 'PR' AND id__seq = '1' AND field_path_ = '/primary_shipment';
+  WHERE field_path_ = '/primary_shipment';
 UPDATE test__comp_key_test.ck__shipment
   SET updated_on_ = '2022-04-14T00:40:41.450', description = 'First shipment rerouted'
   WHERE id__code = 'S' AND id__seq = '1' AND field_path_ = '/shipments';

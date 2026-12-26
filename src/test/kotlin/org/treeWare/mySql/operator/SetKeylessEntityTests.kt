@@ -116,7 +116,7 @@ class SetKeylessEntityTests {
                     "unable to create: duplicate"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to create: duplicate"
                 ),
                 ElementModelError("/city_info/Fremont/California/USA", "unable to create: duplicate"),
@@ -128,7 +128,7 @@ class SetKeylessEntityTests {
                     "unable to create: duplicate"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to create: duplicate"
                 ),
             )
@@ -190,7 +190,7 @@ class SetKeylessEntityTests {
                     "unable to update"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to update"
                 ),
                 ElementModelError("/city_info/Fremont/California/USA", "unable to update"),
@@ -200,7 +200,7 @@ class SetKeylessEntityTests {
                     "unable to update"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to update"
                 ),
             )
@@ -234,8 +234,11 @@ class SetKeylessEntityTests {
         val expectedDeleteResponse = Response.Success
         val actualDeleteResponse = set(delete, setEntityDelegates, testDataSource, databasePrefix = "test", clock = updateClock)
         assertSetResponse(expectedDeleteResponse, actualDeleteResponse)
+        // The keyless entities and their keyed parents are removed whole;
+        // only the root shell (which is never deleted) is retained.
+        val afterDeleteRowsExpected = readFile("operator/my_sql_delete_keyless_entities_bottoms_up_results.txt")
         val afterUpdateRows = getDatabaseRows(testDataSource, TEST_DATABASE)
-        assertEquals(emptyDatabaseRows, afterUpdateRows)
+        assertEquals(afterDeleteRowsExpected, afterUpdateRows)
     }
 
     @Test
@@ -273,7 +276,7 @@ class SetKeylessEntityTests {
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
-                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child/Clark keyed child",
+                    "/person/cc477201-48ec-4367-83a4-7fdbd92f8a6f/keyless/keyed_child",
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
@@ -285,7 +288,7 @@ class SetKeylessEntityTests {
                     "unable to create: no parent or target entity"
                 ),
                 ElementModelError(
-                    "/city_info/Fremont/California/USA/keyless/keyed_child/Fremont keyed child",
+                    "/city_info/Fremont/California/USA/keyless/keyed_child",
                     "unable to create: no parent or target entity"
                 ),
             )
@@ -298,6 +301,8 @@ class SetKeylessEntityTests {
 
     @Test
     fun `set() must fail when deleting a keyless entity that has children in the database`() {
+        // A single-composition delete names only the single value itself, so
+        // stored nested rows make the database reject the delete.
         val create = MutableEntityModel(mySqlAddressBookRootEntityMeta, null)
         decodeJsonFileIntoEntity(
             "model/my_sql_create_keyless_entities.json",

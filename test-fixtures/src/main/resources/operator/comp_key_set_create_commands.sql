@@ -13,11 +13,11 @@ INSERT INTO test__comp_key_test.ck__shipment
 INSERT INTO test__comp_key_test.ck__parcel
   (created_on_, updated_on_, field_path_, ck__shipment__id__code, ck__shipment__id__seq, tracking_id, weight)
   VALUES
-  ('2022-04-14T00:40:41.450', '2022-04-14T00:40:41.450', '/primary_shipment/PR/1/parcels', 'PR', '1', UUID_TO_BIN('33333333-3333-3333-3333-333333333333'), 7.75);
+  ('2022-04-14T00:40:41.450', '2022-04-14T00:40:41.450', '/primary_shipment/parcels', 'PR', '1', UUID_TO_BIN('33333333-3333-3333-3333-333333333333'), 7.75);
 INSERT INTO test__comp_key_test.ck__label
   (created_on_, updated_on_, field_path_, ck__shipment__id__code, ck__shipment__id__seq, text)
   VALUES
-  ('2022-04-14T00:40:41.450', '2022-04-14T00:40:41.450', '/primary_shipment/PR/1/label', 'PR', '1', 'Primary');
+  ('2022-04-14T00:40:41.450', '2022-04-14T00:40:41.450', '/primary_shipment/label', 'PR', '1', 'Primary');
 INSERT INTO test__comp_key_test.ck__shipment
   (created_on_, updated_on_, field_path_, ck__world__singleton_key_, id__code, id__seq, description)
   VALUES

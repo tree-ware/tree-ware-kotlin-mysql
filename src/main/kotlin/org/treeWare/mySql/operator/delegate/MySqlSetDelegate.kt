@@ -10,7 +10,9 @@ import org.treeWare.model.operator.SetEntityDelegate
 import org.treeWare.model.operator.set.SetDelegate
 import org.treeWare.model.operator.Response
 import org.treeWare.model.operator.set.aux.SetAux
+import org.treeWare.model.operator.set.aux.getSetAux
 import org.treeWare.mySql.operator.*
+import org.treeWare.mySql.util.getEntityMetaTableFullName
 import org.treeWare.mySql.util.getEntityMetaTableName
 import org.treeWare.mySql.util.getFlattenedKeyColumnNames
 import org.treeWare.mySql.util.getTrueOwnerEntity
@@ -54,6 +56,10 @@ internal class MySqlSetDelegate(
     //    deleted entities).
     val commands: List<EntitySqlCommand>
         get() = deleteAssociationCommands +
+                // Dropped-set members and empty-root-wipe cascades run before
+                // row deletes so members are gone before any row delete that
+                // foreign keys could block.
+                deleteNestedCommands +
                 deleteCompositionCommands +
                 createCompositionCommands +
                 createAssociationCommands +
@@ -85,6 +91,11 @@ internal class MySqlSetDelegate(
         other: List<FieldModel>
     ): Response {
         val tableName = getEntityTableFullName(entity, databasePrefix)
+        // Keys are match identity for set elements, but an entity that is the
+        // value of a single field is matched by field name, so its keys are
+        // ordinary values: they are updated in place and never used to locate
+        // the row (mirroring `InMemorySetDelegate`).
+        val parentIsSingle = entity.parent?.elementType == ModelElementType.SINGLE_FIELD
         when (setAux) {
             SetAux.CREATE -> addCreateCommands(
                 tableName,
@@ -93,11 +104,74 @@ internal class MySqlSetDelegate(
                 ancestorKeys,
                 keys,
                 associations,
-                other
+                // Keys of single-field children also arrive in `other`; they
+                // are already inserted from `keys`, so they must not be
+                // inserted twice.
+                other.filterNot { isKeyField(it) }
             )
 
-            SetAux.UPDATE -> addUpdateCommands(tableName, fieldPath, entityPath, keys, associations, other)
-            SetAux.DELETE -> addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
+            SetAux.UPDATE -> {
+                val (updateFields, droppedSets) = partitionDroppedSets(associations + other)
+                addDroppedSetCommands(droppedSets, entityPath)
+                addUpdateCommands(
+                    tableName,
+                    fieldPath,
+                    entityPath,
+                    keys,
+                    updateFields,
+                    includeKeysInWhere = !parentIsSingle
+                )
+            }
+            // A row DELETE removes the entity's row whole, so a subtree is only
+            // deleted when the request explicitly empties it: every
+            // composition descendant must be listed for deletion (or the
+            // stored entity must already be empty of composition content).
+            // Any stored child row the request leaves behind makes the
+            // database itself reject the parent-row delete with a foreign-key
+            // error (mirrored by `InMemorySetDelegate`, which fails the
+            // delete instead). A keys-only DELETE names the entity itself;
+            // any other DELETE with DELETE-marked composition children names
+            // the whole subtree, provided every other non-key single in the
+            // meta-model is nulled in the request (unmentioned singles are
+            // retained, so such a request is only a partial field-level
+            // delete). A DELETE without DELETE-marked composition children
+            // is a partial field-level delete handled with an UPDATE that
+            // retains the shell.
+            SetAux.DELETE -> {
+                val (updateFields, droppedSets) = partitionDroppedSets(associations + other)
+                // Dropped compositions have no member identity, so their rows
+                // are removed by field-path prefix. The set field itself is
+                // explicitly emptied by the null marker.
+                addDroppedSetCommands(droppedSets, entityPath)
+                if (isRootEntity(entity)) {
+                    if (entity.fields.isEmpty()) {
+                        // An empty root DELETE wipes the whole tree: nested
+                        // rows have no identity in this request, so they are
+                        // removed by field-path prefix.
+                        addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
+                        addNestedDropCommands(
+                            requireNotNull(entity.meta) { "Entity at $entityPath does not have meta" },
+                            entityPath
+                        )
+                    } else addFieldDeleteCommands(
+                        tableName,
+                        fieldPath,
+                        entityPath,
+                        keys,
+                        updateFields,
+                        parentIsSingle
+                    )
+                } else if (isKeysOnly(entity) || (hasDeleteChildren(entity) && isFullyNulled(entity))) {
+                    addDeleteCommands(tableName, fieldPath, entityPath, keys, entity)
+                } else addFieldDeleteCommands(
+                    tableName,
+                    fieldPath,
+                    entityPath,
+                    keys,
+                    updateFields,
+                    parentIsSingle
+                )
+            }
         }
         return Response.Success
     }
@@ -187,8 +261,8 @@ internal class MySqlSetDelegate(
         fieldPath: String,
         entityPath: String,
         keys: List<SingleFieldModel>,
-        associations: List<FieldModel>,
-        other: List<FieldModel>
+        updateFields: List<FieldModel>,
+        includeKeysInWhere: Boolean
     ) {
         if (connection == null) return
         val updateBuilder = UpdateCommandBuilder(tableName)
@@ -199,7 +273,7 @@ internal class MySqlSetDelegate(
                 TypedValue(UPDATED_ON_COLUMN_SQL_TYPE, now)
             )
         )
-        keys.forEach { updateBuilder.addWhereColumns(getSqlColumns(null, it, entityDelegates)) }
+        if (includeKeysInWhere) keys.forEach { updateBuilder.addWhereColumns(getSqlColumns(null, it, entityDelegates)) }
         updateBuilder.addWhereColumn(
             SingleValuedSqlColumn(
 
@@ -208,8 +282,7 @@ internal class MySqlSetDelegate(
                 TypedValue(FIELD_PATH_COLUMN_SQL_TYPE, fieldPath)
             )
         )
-        associations.forEach { updateBuilder.addUpdateColumns(getSqlColumns(null, it, entityDelegates)) }
-        other.forEach { updateBuilder.addUpdateColumns(getSqlColumns(null, it, entityDelegates)) }
+        updateFields.forEach { updateBuilder.addUpdateColumns(getSqlColumns(null, it, entityDelegates)) }
         updateCompositionCommands.add(
             EntitySqlCommand(
                 "update",
@@ -217,6 +290,283 @@ internal class MySqlSetDelegate(
                 updateBuilder.prepareStatement(connection)
             )
         )
+    }
+
+    /**
+     * Issues an UPDATE clearing the null-marked fields of a partial
+     * field-level DELETE request (present-with-null singles and null-marked
+     * association sets). Dropped composition sets are deleted by the caller
+     * via [addDroppedSetCommands]. Valued fields cannot appear here (rejected
+     * by `validateSet`) and keys are identity, so both are skipped.
+     *
+     * `rowCount` is `null`: deleting a missing entity is a no-op success
+     * (mirroring `InMemorySetDelegate`), so a field-level DELETE that matches
+     * no rows must also succeed.
+     */
+    private fun addFieldDeleteCommands(
+        tableName: String,
+        fieldPath: String,
+        entityPath: String,
+        keys: List<SingleFieldModel>,
+        updateFields: List<FieldModel>,
+        parentIsSingle: Boolean
+    ) {
+        if (connection == null) return
+        val nullMarkers = updateFields.filter { isNullMarker(it) && !isKeyField(it) }
+        val clearedDelegatedSingles = updateFields.filter { isWholeDeletedDelegatedSingle(it) && !isKeyField(it) }
+        if (nullMarkers.isEmpty() && clearedDelegatedSingles.isEmpty()) return
+        val updateBuilder = UpdateCommandBuilder(tableName)
+        updateBuilder.addUpdateColumn(
+            SingleValuedSqlColumn(
+                null,
+                UPDATED_ON_COLUMN_NAME,
+                TypedValue(UPDATED_ON_COLUMN_SQL_TYPE, now)
+            )
+        )
+        if (!parentIsSingle) keys.forEach { updateBuilder.addWhereColumns(getSqlColumns(null, it, entityDelegates)) }
+        updateBuilder.addWhereColumn(
+            SingleValuedSqlColumn(
+                null,
+                FIELD_PATH_COLUMN_NAME,
+                TypedValue(FIELD_PATH_COLUMN_SQL_TYPE, fieldPath)
+            )
+        )
+        nullMarkers.forEach { updateBuilder.addUpdateColumns(getSqlColumns(null, it, entityDelegates)) }
+        // A keys-only DELETE of an inline (delegated) single composition
+        // specifies the value itself (mirroring `InMemorySetDelegate`, which
+        // detaches it): clear its column. (A null marker for the same field
+        // is handled above; anything else is contract-invalid input.)
+        clearedDelegatedSingles.forEach {
+            val fieldMeta = requireNotNull(it.meta) { "Field meta is missing" }
+            updateBuilder.addUpdateColumn(SingleValuedSqlColumn(null, getMetaName(fieldMeta), null))
+        }
+        // `rowCount` is `null` to allow delete-related commands to pass even if they don't match any rows.
+        updateCompositionCommands.add(
+            EntitySqlCommand(
+                "delete fields in",
+                entityPath,
+                updateBuilder.prepareStatement(connection),
+                null
+            )
+        )
+    }
+
+    /**
+     * Returns true if [entity] has no non-key fields (it is empty or carries
+     * only keys). Such a DELETE request specifies the entity itself and
+     * removes it whole (mirroring `InMemorySetDelegate`).
+     */
+    private fun isKeysOnly(entity: EntityModel): Boolean =
+        entity.fields.values.all { isKeyField(it) }
+
+    private fun isNullMarker(field: FieldModel): Boolean = when (field) {
+        is SingleFieldModel -> field.value == null
+        is SetFieldModel -> field.isNull
+        else -> false
+    }
+
+    /**
+     * Returns true if [entity] explicitly lists composition children for
+     * deletion (a DELETE aux on a composition field or on a composition
+     * value or set member). Together with [isFullyNulled], such a request
+     * names the whole subtree: its row is deleted whole, and any stored
+     * child row it leaves behind makes the database reject the delete with
+     * a foreign-key error.
+     */
+    private fun hasDeleteChildren(entity: EntityModel): Boolean =
+        entity.fields.values.any { field ->
+            if (isKeyField(field)) return@any false
+            if (getSetAux(field) == SetAux.DELETE) return@any true
+            when (field) {
+                is SingleFieldModel -> {
+                    val value = field.value
+                    value is EntityModel && getSetAux(value) == SetAux.DELETE
+                }
+                is SetFieldModel -> !field.isNull &&
+                    field.values.any {
+                        (it as? EntityModel)?.let { member -> getSetAux(member) == SetAux.DELETE } ?: false
+                    }
+                else -> false
+            }
+        }
+
+    /**
+     * Returns true if every non-key, non-composition, non-association single
+     * in the meta-model is nulled in [entity] (keys need no marker,
+     * composition children are listed for deletion instead, and associations
+     * die with the row). Together with [hasDeleteChildren], this distinguishes
+     * an explicit whole-subtree delete (row deleted whole) from a partial
+     * field-level delete whose unmentioned singles must be retained.
+     */
+    private fun isFullyNulled(entity: EntityModel): Boolean {
+        val meta = entity.meta ?: return false
+        return getFieldsMeta(meta).values.all { fieldMetaElement ->
+            val fieldMeta = fieldMetaElement as? EntityModel ?: return@all true
+            if (isKeyFieldMeta(fieldMeta)) return@all true
+            val fieldType = getFieldTypeMeta(fieldMeta)
+            if (fieldType == FieldType.COMPOSITION || fieldType == FieldType.ASSOCIATION) return@all true
+            if (getMultiplicityMeta(fieldMeta) == Multiplicity.SET) {
+                // Dropped sets are explicitly emptied by their null marker.
+                val requestField = entity.getField(getMetaName(fieldMeta)) as? SetFieldModel ?: return@all false
+                return@all requestField.isNull
+            }
+            val requestField = entity.getField(getMetaName(fieldMeta)) as? SingleFieldModel ?: return@all false
+            requestField.value == null
+        }
+    }
+
+    /**
+     * Returns true if [field] is an inline (delegated) single composition
+     * whose whole value is marked DELETE and carries no non-key fields. Such
+     * a request specifies the inline value itself (mirroring
+     * `InMemorySetDelegate`, which detaches it), so the column is cleared
+     * rather than written.
+     */
+    private fun isWholeDeletedDelegatedSingle(field: FieldModel): Boolean {
+        if (field !is SingleFieldModel) return false
+        val value = field.value as? EntityModel ?: return false
+        if (getSetAux(value) != SetAux.DELETE) return false
+        if (!isKeysOnly(value)) return false
+        return isSingleValueDelegated(field.meta)
+    }
+
+    /**
+     * Splits [fields] into ordinary update fields and dropped compositions
+     * (null-marked composition sets and null-marked non-delegated single
+     * compositions). Dropped compositions have no member identity, so their
+     * rows are removed by [addDroppedSetCommands] instead of the UPDATE.
+     * Everything else — including null-marked association sets and null-marked
+     * delegated (inline) single compositions — stays with the update fields:
+     * they clear their columns like any other null marker.
+     */
+    private fun partitionDroppedSets(fields: List<FieldModel>): Pair<List<FieldModel>, List<FieldModel>> {
+        val updateFields = mutableListOf<FieldModel>()
+        val dropped = mutableListOf<FieldModel>()
+        fields.forEach { field ->
+            val fieldMeta = requireNotNull(field.meta) { "Field meta is missing" }
+            val isNullComposition = when (field) {
+                is SetFieldModel -> field.isNull && getFieldTypeMeta(fieldMeta) == FieldType.COMPOSITION
+                is SingleFieldModel -> field.value == null && getFieldTypeMeta(fieldMeta) == FieldType.COMPOSITION &&
+                        !isSingleValueDelegated(fieldMeta)
+                else -> false
+            }
+            if (isNullComposition) dropped.add(field)
+            else updateFields.add(field)
+        }
+        return updateFields to dropped
+    }
+
+    private fun isSingleValueDelegated(fieldMeta: EntityModel?): Boolean {
+        val compositionMeta = getMetaModelResolved(fieldMeta)?.compositionMeta
+        val entityFullName = getMetaModelResolved(compositionMeta)?.fullName
+        return entityFullName != null && entityDelegates?.get(entityFullName)?.isSingleValue() == true
+    }
+
+    /**
+     * Deletes rows nested under an empty-root whole-tree wipe, cascading into
+     * nested composition tables. Rows are addressed by the stored `field_path`
+     * prefix. Non-root subtree deletes must list every descendant instead:
+     * any stored child row left behind makes the database reject the
+     * parent-row delete with a foreign-key error.
+     *
+     * `rowCount` is `null` to allow delete-related commands to pass even if
+     * they don't match any rows.
+     */
+    private fun addNestedDropCommands(entityMeta: EntityModel, entityPath: String) {
+        if (connection == null) return
+        val prefix = if (entityPath == "/") "/" else "$entityPath/"
+        // Tables are collected nested-first (post-order), so members are
+        // deleted before the rows that foreign keys require to exist.
+        collectNestedDropTables(entityMeta).forEach { tableName ->
+            val sql = "DELETE FROM $tableName WHERE $FIELD_PATH_COLUMN_NAME LIKE ? ESCAPE '\\\\';"
+            val statement = connection.prepareStatement(sql)
+            statement.setString(1, escapeLikePattern(prefix) + "%")
+            deleteNestedCommands.add(
+                EntitySqlCommand("delete", prefix, statement, null)
+            )
+        }
+    }
+
+    /**
+     * Deletes the rows of dropped compositions, cascading into nested
+     * composition tables. Rows are addressed by the stored `field_path`: the
+     * composition's own path for direct rows and the path prefix for rows
+     * nested in deeper tables.
+     *
+     * `rowCount` is `null` to allow delete-related commands to pass even if
+     * they don't match any rows.
+     */
+    private fun addDroppedSetCommands(dropped: List<FieldModel>, parentEntityPath: String) {
+        if (connection == null) return
+        dropped.forEach { field ->
+            val fieldName = getFieldName(field)
+            val fieldPath =
+                if (parentEntityPath == "/") "/$fieldName" else "$parentEntityPath/$fieldName"
+            collectDropTables(field).forEach { tableName ->
+                val sql = "DELETE FROM $tableName WHERE $FIELD_PATH_COLUMN_NAME = ? " +
+                        "OR $FIELD_PATH_COLUMN_NAME LIKE ? ESCAPE '\\\\';"
+                val statement = connection.prepareStatement(sql)
+                statement.setString(1, fieldPath)
+                statement.setString(2, escapeLikePattern(fieldPath) + "/%")
+                deleteNestedCommands.add(
+                    EntitySqlCommand("delete", fieldPath, statement, null)
+                )
+            }
+        }
+    }
+
+    /**
+     * Collects the tables holding the rows of the dropped composition [field]
+     * (nested tables before the dropped table itself), skipping entity types
+     * stored inline by single-value delegates.
+     */
+    private fun collectDropTables(field: FieldModel): List<String> {
+        if (isSingleValueDelegated(field.meta)) return emptyList()
+        val targetMeta = getMetaModelResolved(field.meta)?.compositionMeta
+            ?: throw IllegalStateException("Composition meta-model is not resolved")
+        val targetTable = getEntityMetaTableFullName(targetMeta, databasePrefix)
+        val tables = mutableListOf<String>()
+        // Seed with the target table so recursive entities do not add it
+        // twice; deeper same-table rows share the delete prefix.
+        collectNestedDropTablesInto(targetMeta, tables, mutableSetOf(targetTable))
+        tables.add(targetTable)
+        return tables
+    }
+
+    /**
+     * Collects the tables holding rows nested under [entityMeta] (nested
+     * tables before the tables that own them), skipping entity types stored
+     * inline by single-value delegates.
+     */
+    private fun collectNestedDropTables(entityMeta: EntityModel): List<String> {
+        val tables = mutableListOf<String>()
+        collectNestedDropTablesInto(entityMeta, tables, mutableSetOf())
+        return tables
+    }
+
+    /**
+     * Depth-first post-order collection: each table is emitted after the
+     * tables nested under it, so cascade deletes remove member rows before
+     * the rows foreign keys require to exist. Tables are marked on entry to
+     * break recursive-entity cycles; same-table descendants are removed by
+     * the same field-path-prefix statement.
+     */
+    private fun collectNestedDropTablesInto(
+        entityMeta: EntityModel,
+        tables: MutableList<String>,
+        visited: MutableSet<String>
+    ) {
+        getFieldsMeta(entityMeta).values
+            .filter { isCompositionFieldMeta(it as EntityModel) && !isKeyFieldMeta(it as EntityModel) }
+            .forEach { fieldMeta ->
+                if (isSingleValueDelegated(fieldMeta as EntityModel)) return@forEach
+                val targetMeta = getMetaModelResolved(fieldMeta)?.compositionMeta
+                    ?: throw IllegalStateException("Composition meta-model is not resolved")
+                val tableName = getEntityMetaTableFullName(targetMeta, databasePrefix)
+                if (!visited.add(tableName)) return@forEach
+                collectNestedDropTablesInto(targetMeta, tables, visited)
+                tables.add(tableName)
+            }
     }
 
     private fun addDeleteCommands(
@@ -321,6 +671,7 @@ internal class MySqlSetDelegate(
 
     private var now = ""
     private val deleteAssociationCommands = mutableListOf<EntitySqlCommand>()
+    private val deleteNestedCommands = mutableListOf<EntitySqlCommand>()
     private val deleteCompositionCommands = ArrayDeque<EntitySqlCommand>()
     private val createCompositionCommands = mutableListOf<EntitySqlCommand>()
     private val createAssociationCommands = mutableListOf<EntitySqlCommand>()
@@ -336,6 +687,10 @@ private fun clearAssociationColumns(fieldMeta: EntityModel, builder: UpdateComma
         builder.addUpdateColumn(SingleValuedSqlColumn(fieldName, targetKeyName, null))
     }
 }
+
+/** Escapes LIKE wildcards so a field path matches literally under `LIKE ... ESCAPE '\\'`. */
+private fun escapeLikePattern(value: String): String =
+    value.replace("\\", "\\\\").replace("%", "\\%").replace("_", "\\_")
 
 private fun nowAsIso8601(clock: Clock): String =
     // Convert to milliseconds first so that microseconds are not in the resulting string.

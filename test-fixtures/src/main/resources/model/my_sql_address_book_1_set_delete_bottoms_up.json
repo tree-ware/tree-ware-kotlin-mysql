@@ -2,6 +2,8 @@
   "set_": "delete",
   "settings": {
     "set_": "delete",
+    "last_name_first": null,
+    "encrypt_hero_name": null,
     "advanced": {
       "set_": "delete"
     }
@@ -10,6 +12,10 @@
     {
       "set_": "delete",
       "id": "cc477201-48ec-4367-83a4-7fdbd92f8a6f",
+      "first_name": null,
+      "last_name": null,
+      "hero_name": null,
+      "picture": null,
       "relation": [
         {
           "set_": "delete",
@@ -30,6 +36,11 @@
     {
       "set_": "delete",
       "id": "a8aacf55-7810-4b43-afe5-4344f25435fd",
+      "first_name": null,
+      "last_name": null,
+      "hero_name": null,
+      "picture": null,
+      "self": null,
       "relation": [
         {
           "set_": "delete",
@@ -52,18 +63,28 @@
     {
       "set_": "delete",
       "id": "ca0a22e8-c300-4347-91b0-167a5f6f4f9a",
+      "name": null,
       "sub_groups": [
         {
           "set_": "delete",
           "id": "fe2aa774-e1fe-4680-a439-8bd1d0eb4abc",
+          "name": null,
           "persons": [
             {
               "set_": "delete",
-              "id": "546a4982-b39a-4d01-aeb3-22d60c6963c0"
+              "id": "546a4982-b39a-4d01-aeb3-22d60c6963c0",
+              "first_name": null,
+              "last_name": null,
+              "hero_name": null,
+              "picture": null
             },
             {
               "set_": "delete",
-              "id": "e391c509-67d6-4846-bfea-0f7cd9c91bf7"
+              "id": "e391c509-67d6-4846-bfea-0f7cd9c91bf7",
+              "first_name": null,
+              "last_name": null,
+              "hero_name": null,
+              "picture": null
             }
           ]
         }
@@ -80,6 +101,9 @@
       "name": "New York City",
       "state": "New York",
       "country": "United States of America",
+      "info": null,
+      "latitude": null,
+      "longitude": null,
       "city_center": {
         "set_": "delete"
       }
@@ -89,6 +113,9 @@
       "name": "Albany",
       "state": "New York",
       "country": "United States of America",
+      "info": null,
+      "latitude": null,
+      "longitude": null,
       "city_center": {
         "set_": "delete"
       }
@@ -98,6 +125,9 @@
       "name": "Princeton",
       "state": "New Jersey",
       "country": "United States of America",
+      "info": null,
+      "latitude": null,
+      "longitude": null,
       "city_center": {
         "set_": "delete"
       }
@@ -107,6 +137,9 @@
       "country": "United States of America",
       "state": "California",
       "name": "San Francisco",
+      "info": null,
+      "latitude": null,
+      "longitude": null,
       "city_center": {
         "set_": "delete"
       }
